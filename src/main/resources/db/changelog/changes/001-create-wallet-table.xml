@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="001-create-wallet-table" author="jmdevelop">
+        <createTable tableName="wallets">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="balance" type="NUMERIC(15,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <createIndex indexName="idx_wallets_version" tableName="wallets">
+            <column name="version"/>
+        </createIndex>
+
+        <sql>ALTER TABLE wallets ALTER COLUMN balance SET DEFAULT 0.00;</sql>
+        <sql>ALTER TABLE wallets ALTER COLUMN version SET DEFAULT 0;</sql>
+    </changeSet>
+</databaseChangeLog>

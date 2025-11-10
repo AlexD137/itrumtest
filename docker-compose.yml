@@ -1,0 +1,84 @@
+services:
+  itrumtest-app:
+    build: .
+    container_name: itrumtest-app
+    ports:
+      - "${APP_PORT}:8080"
+    environment:
+      # Database
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://itrumtest-db:5432/${DB_NAME}
+      - SPRING_DATASOURCE_USERNAME=${DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+
+      # HikariCP
+      - HIKARI_MAX_POOL_SIZE=${HIKARI_MAX_POOL_SIZE}
+      - HIKARI_MIN_IDLE=${HIKARI_MIN_IDLE}
+      - HIKARI_CONNECTION_TIMEOUT=${HIKARI_CONNECTION_TIMEOUT}
+      - HIKARI_MAX_LIFETIME=${HIKARI_MAX_LIFETIME}
+      - HIKARI_IDLE_TIMEOUT=${HIKARI_IDLE_TIMEOUT}
+
+      # Tomcat
+      - TOMCAT_MAX_THREADS=${TOMCAT_MAX_THREADS}
+      - TOMCAT_MAX_CONNECTIONS=${TOMCAT_MAX_CONNECTIONS}
+
+      # JPA
+      - SPRING_JPA_SHOW_SQL=${SPRING_JPA_SHOW_SQL}
+      - SPRING_JPA_BATCH_SIZE=${SPRING_JPA_BATCH_SIZE}
+      - SPRING_JPA_ORDER_INSERTS=${SPRING_JPA_ORDER_INSERTS}
+      - SPRING_JPA_ORDER_UPDATES=${SPRING_JPA_ORDER_UPDATES}
+
+      # Liquibase
+      - LIQUIBASE_ENABLED=${LIQUIBASE_ENABLED}
+
+      # Logging
+      - LOGGING_LEVEL_APP=${LOGGING_LEVEL_APP}
+      - LOGGING_LEVEL_HIKARI=${LOGGING_LEVEL_HIKARI}
+
+      # Event Sourcing Configuration
+      - EVENT_SOURCING_MAX_QUEUE_SIZE=${EVENT_SOURCING_MAX_QUEUE_SIZE}
+      - EVENT_SOURCING_BATCH_SIZE=${EVENT_SOURCING_BATCH_SIZE}
+      - EVENT_SOURCING_PROCESS_INTERVAL_MS=${EVENT_SOURCING_PROCESS_INTERVAL_MS}
+      - SNAPSHOT_UPDATE_INTERVAL_MS=${SNAPSHOT_UPDATE_INTERVAL_MS}
+      - SNAPSHOT_BATCH_UPDATE_SIZE=${SNAPSHOT_BATCH_UPDATE_SIZE}
+
+      # JVM Memory and Settings
+      - JAVA_OPTS=-Xmx${JVM_XMX} -Xms${JVM_XMS} -XX:+UseG1GC -Dserver.tomcat.threads.max=${TOMCAT_MAX_THREADS} -Dserver.tomcat.max-connections=${TOMCAT_MAX_CONNECTIONS}
+
+    depends_on:
+      itrumtest-db:
+        condition: service_healthy
+    networks:
+      - itrumtest-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/health-check"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  itrumtest-db:
+    image: postgres:15-alpine
+    container_name: itrumtest-db
+    environment:
+      - POSTGRES_DB=${DB_NAME}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "${DB_PORT}:5432"
+    volumes:
+      - itrumtest-data:/var/lib/postgresql/data
+    # Убрал postgresql.conf чтобы избежать ошибок
+    networks:
+      - itrumtest-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  itrumtest-data:
+
+networks:
+  itrumtest-network:
+    driver: bridge

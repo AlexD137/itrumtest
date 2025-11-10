@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="002-create-wallet-events-table" author="jmdevelop">
+        <createTable tableName="wallet_events">
+            <column name="id" type="BIGSERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="event_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="wallet_id" type="UUID">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_type" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="amount" type="NUMERIC(15,2)">
+                <constraints nullable="true"/>
+            </column>
+            <column name="version" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="timestamp" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- Индексы для быстрого поиска -->
+        <createIndex indexName="idx_wallet_events_wallet_id" tableName="wallet_events">
+            <column name="wallet_id"/>
+        </createIndex>
+
+        <createIndex indexName="idx_wallet_events_version" tableName="wallet_events">
+            <column name="wallet_id"/>
+            <column name="version"/>
+        </createIndex>
+
+        <createIndex indexName="idx_wallet_events_timestamp" tableName="wallet_events">
+            <column name="timestamp"/>
+        </createIndex>
+
+        <createIndex indexName="idx_wallet_events_type" tableName="wallet_events">
+            <column name="event_type"/>
+        </createIndex>
+
+        <!-- Ограничения -->
+        <addUniqueConstraint
+                tableName="wallet_events"
+                columnNames="wallet_id, version"
+                constraintName="uc_wallet_events_version"/>
+
+        <addUniqueConstraint
+                tableName="wallet_events"
+                columnNames="event_id"
+                constraintName="uc_wallet_events_event_id"/>
+
+        <!-- Значения по умолчанию -->
+        <sql>ALTER TABLE wallet_events ALTER COLUMN created_at SET DEFAULT NOW();</sql>
+    </changeSet>
+</databaseChangeLog>
